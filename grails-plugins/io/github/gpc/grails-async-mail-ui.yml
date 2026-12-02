@@ -1,0 +1,15 @@
+name: Async Mail UI
+desc: Adds pages for managing the messages queued by the Async Mail plugin. List and filter messages by
+  status, view their recipients, content, attachments and send attempts, edit, abort or delete queued
+  messages, and send a test message.
+coords: io.github.gpc:grails-async-mail-ui
+owner: Grails Plugin Collective
+vcs: https://github.com/gpc/grails-async-mail
+docs: https://gpc.github.io/grails-async-mail/latest/#ui
+maven-repo: https://repo1.maven.org/maven2
+labels:
+  - async
+  - mail
+  - ui
+licenses:
+  - Apache-2.0
