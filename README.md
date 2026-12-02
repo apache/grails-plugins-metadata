@@ -85,7 +85,7 @@ If the main jar of a plugin release contains a Forge feature pack (`META-INF/gra
 versions:
   - version: 4.1.0
     date: 2026-11-20T10:00:00Z
-    grailsVersion: 9.0.0 > *
+    grailsVersion: 10.0.0 > *
     pack:
       format: 1
       kind: feature
@@ -94,8 +94,8 @@ versions:
       applicationTypes:   # left out for a feature pack that is for every type
         - web
       compatibility:
-        grails: '[9.0.0,10.0.0)'
-        forge: '[9.0.0,10.0.0)'
+        grails: '[10.0.0,11.0.0)'
+        forge: '[10.0.0,11.0.0)'
       sha256: 5f2c...     # of the jar; the CLI refuses a jar with another one
 ```
 

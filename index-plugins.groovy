@@ -372,7 +372,7 @@ class Utils {
     private static final Pattern FORGE_PACK_NAME = ~/[a-z][a-z0-9]*(-[a-z0-9]+)*/
     private static final Pattern FORGE_PACK_RANGE = ~/[A-Za-z0-9_.+\-\[\](), ]{1,200}/
     private static final List<String> FORGE_PACK_KINDS = ['feature', 'preset']
-    /** The types of application Grails 9 creates; a type that is not among them is recorded with a warning (see forgePackApplicationTypes). */
+    /** The types of application Grails 10 creates; a type that is not among them is recorded with a warning (see forgePackApplicationTypes). */
     private static final List<String> FORGE_PACK_APPLICATION_TYPES = ['web', 'rest-api', 'web-plugin', 'plugin', 'rest-api-plugin']
     private static final int FORGE_PACK_MAX_APPLICATION_TYPES = 20
 

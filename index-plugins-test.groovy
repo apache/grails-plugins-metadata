@@ -44,8 +44,8 @@ kind: feature
 name: my-feature
 templateApi: 1
 compatibility:
-  grails: '[9.0.0,10.0.0)'
-  forge: '[9.0.0,10.0.0)'
+  grails: '[10.0.0,11.0.0)'
+  forge: '[10.0.0,11.0.0)'
 $more
 """
 }
@@ -74,7 +74,7 @@ test('a feature for every type of application has no applicationTypes') {
     assert result.said == ''
 }
 
-test('each of the five types of application of Grails 9 is recorded without a warning') {
+test('each of the five types of application of Grails 10 is recorded without a warning') {
     def result = read(feature('applicationTypes: [web, rest-api, web-plugin, plugin, rest-api-plugin]'))
     assert result.pack.applicationTypes == ['web', 'rest-api', 'web-plugin', 'plugin', 'rest-api-plugin']
     assert result.said == ''
