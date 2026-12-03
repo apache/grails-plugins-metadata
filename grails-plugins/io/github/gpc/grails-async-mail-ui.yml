@@ -13,3 +13,10 @@ labels:
   - ui
 licenses:
   - Apache-2.0
+versions:
+  - version: 5.0.0
+    date: 2026-12-02T21:54:59Z
+    grailsVersion: 7.0.0 > *
+  - version: 5.0.0-M1
+    date: 2026-12-02T19:59:35Z
+    grailsVersion: 7.0.0 > *
