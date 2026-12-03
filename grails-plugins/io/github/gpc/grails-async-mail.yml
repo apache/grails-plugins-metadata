@@ -13,6 +13,12 @@ labels:
 licenses:
   - Apache-2.0
 versions:
+  - version: 5.0.0
+    date: 2026-12-02T21:55:00Z
+    grailsVersion: 7.0.0 > *
+  - version: 5.0.0-M1
+    date: 2026-12-02T19:59:36Z
+    grailsVersion: 7.0.0 > *
   - version: 4.0.0
     date: 2026-01-05T12:45:05Z
     grailsVersion: 6.0.0 > *
