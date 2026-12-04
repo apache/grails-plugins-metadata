@@ -330,13 +330,16 @@ class Utils {
         // Try the candidate urls in order
         for (url in candidateUrls) {
             try {
-                def artifactInfo = readPluginArtifact(url)
-                grailsCompatibility = artifactInfo.grailsVersion as String
                 // A Forge feature pack is only ever read from the main jar of the plugin
-                if (url == artifactUrl) {
+                def mainJar = url == artifactUrl
+                def artifactInfo = readPluginArtifact(url, mainJar)
+                grailsCompatibility = artifactInfo.grailsVersion as String
+                if (mainJar) {
                     forgePack = artifactInfo.pack as Map<String, Object>
                 }
-                if (grailsCompatibility || forgePack) {
+                // A pack does not end the search: a main jar without a plugin descriptor leaves the
+                // grailsVersion to the other artifacts
+                if (grailsCompatibility) {
                     break
                 }
             } catch(FileNotFoundException ignore) {
@@ -346,6 +349,9 @@ class Utils {
 
         if (!grailsCompatibility && !forgePack) {
             System.err.println("WARNING: Could not find plugin artifact for $coords:$version")
+        }
+        else if (!grailsCompatibility) {
+            System.err.println("WARNING: No grailsVersion found for $coords:$version, which is recorded with its Forge feature pack alone")
         }
 
         def versionInfo = [:] as Map<String, Object>
@@ -512,7 +518,7 @@ class Utils {
             }
         }
         if (!names.every { it instanceof String && it.length() <= 100 && FORGE_PACK_NAME.matcher(it).matches() }) {
-            throw new IllegalArgumentException("names in '$key' what cannot be the name of a type of application, such as $FORGE_PACK_APPLICATION_TYPES")
+            throw new IllegalArgumentException("names in '$key' a value that cannot be the name of a type of application, such as $FORGE_PACK_APPLICATION_TYPES")
         }
         def unknown = names.findAll { !(it in FORGE_PACK_APPLICATION_TYPES) }.unique(false)
         if (unknown) {
@@ -522,33 +528,90 @@ class Utils {
         return names.unique(false)
     }
 
+    /** The plugin that holds each name of a pack, by the kind of the pack: 'feature my-feature' -> the coords of the plugin. */
+    static final Map<String, String> FORGE_PACK_HOLDERS = [:]
+
     /**
-     * Extracts the grailsVersion compatibility string from a Grails plugin JAR.
+     * Claims the name of a pack for a plugin. The Grails CLI selects a pack by its name and refuses a
+     * name that more than one plugin has, so a name belongs to the first plugin that is indexed with
+     * it; a feature and a preset can have the same name.
      *
-     * Looks for META-INF/grails-plugin.xml and reads either:
-     *   - <plugin grailsVersion='...'>
-     *   - or <grailsVersion>...</grailsVersion>
-     *
-     * @param jarFile the plugin JAR file
-     * @return the grailsVersion string (e.g. "6.0.0 > *"), or null if not found
+     * @param pack the `pack` member of a version
+     * @param coords the coords of the plugin, not those a version has of its own
+     * @return the other plugin that holds the name, or null if this plugin holds it now
      */
-    static String extractGrailsVersionFromPluginJar(String artifactUrl) throws FileNotFoundException {
-        readPluginArtifact(artifactUrl).grailsVersion as String
+    @CompileDynamic
+    static String claimForgePackName(Object pack, String coords) {
+        if (!(pack instanceof Map) || !(pack.kind instanceof String) || !(pack.name instanceof String)) {
+            return null
+        }
+        def holder = FORGE_PACK_HOLDERS.putIfAbsent("$pack.kind $pack.name".toString(), coords)
+        holder == null || holder == coords ? null : holder
     }
 
     /**
-     * Downloads a plugin artifact once and reads what the index records of it: the grailsVersion of
-     * its plugin descriptor and, if it has one, its Forge feature pack (see readForgePack).
-     *
-     * @return a map with the keys 'grailsVersion' and 'pack', each null if not found
+     * Claims the names of the packs that are already in the plugin files, before a version is added
+     * to any of them: a pack that is read later does not take a name from the plugin that had it.
+     * Two plugins that have one name already are both kept, with a warning.
      */
     @CompileDynamic
-    static Map<String, Object> readPluginArtifact(String artifactUrl) throws FileNotFoundException {
+    static void registerForgePackNames(File directory) {
+        def reported = [] as Set<String>
+        directory.eachFileRecurse(FileType.FILES) { File f ->
+            if (!(f.name.endsWith('.yml') || f.name.endsWith('.yaml'))) {
+                return
+            }
+            def pluginInfo = null
+            try {
+                f.withInputStream {
+                    pluginInfo = new Yaml().load(it)
+                }
+            }
+            catch(Exception ignore) {
+                // Reported when the file is processed
+            }
+            if (!(pluginInfo instanceof Map) || !(pluginInfo.coords instanceof String) || !(pluginInfo.versions instanceof List)) {
+                return
+            }
+            pluginInfo.versions.each { v ->
+                def pack = v instanceof Map ? v.pack : null
+                def holder = claimForgePackName(pack, pluginInfo.coords)
+                if (holder && reported.add("$pack.kind $pack.name $pluginInfo.coords".toString())) {
+                    System.err.println("WARNING: $f.path has a Forge feature pack with the name of one of $holder, the $pack.kind '$pack.name'. " +
+                            'The Grails CLI refuses a name that more than one plugin has until the plugin is named with it.')
+                }
+            }
+        }
+    }
+
+    /**
+     * The pack of a version as it is recorded: the pack unless another plugin holds its name, in
+     * which case it is not recorded and a warning says so.
+     */
+    @CompileDynamic
+    static Map<String, Object> forgePackToRecord(Map<String, Object> pack, String coords, Object version) {
+        def holder = claimForgePackName(pack, coords)
+        if (holder) {
+            System.err.println("WARNING: Ignoring the Forge feature pack of $coords:$version: its name, the $pack.kind '$pack.name', is that of a pack of " +
+                    "$holder. A name belongs to the first plugin that is indexed with it.")
+            return null
+        }
+        pack
+    }
+
+    /**
+     * Downloads a plugin artifact once and reads what the index records of it (see readPluginArtifactFile).
+     *
+     * @param withPack whether its Forge feature pack is read, which is the case for the main jar of a plugin only
+     * @return a map with the keys 'grailsVersion' and 'pack', each null if not found, or an empty map if the artifact is no zip file
+     */
+    @CompileDynamic
+    static Map<String, Object> readPluginArtifact(String artifactUrl, boolean withPack = true) throws FileNotFoundException {
         def file = File.createTempFile('plugin-', '.jar').tap {
             it.deleteOnExit()
         }
 
-        println("Downloading plugin artifact from $artifactUrl to extract grailsVersion and Forge feature pack...")
+        println("Downloading plugin artifact from $artifactUrl to extract grailsVersion${withPack ? ' and Forge feature pack' : ''}...")
         doWithConnection(artifactUrl, 'GET') {
             inputStream.withCloseable { is ->
                 file.withOutputStream { os ->
@@ -561,11 +624,37 @@ class Utils {
             return [:]
         }
 
+        try {
+            return readPluginArtifactFile(file, artifactUrl, withPack)
+        }
+        finally {
+            file.delete()
+        }
+    }
+
+    /**
+     * Reads what the index records of a plugin artifact: the grailsVersion of its plugin descriptor
+     * and, if it has one and it is asked for, its Forge feature pack (see readForgePack). The two are
+     * read independently: a plugin descriptor that cannot be read does not cost the artifact its pack.
+     *
+     * @param artifactUrl where the artifact was downloaded from, for the messages
+     * @return a map with the keys 'grailsVersion' and 'pack', each null if not found, or an empty map if the file is no zip file
+     */
+    @CompileDynamic
+    static Map<String, Object> readPluginArtifactFile(File file, String artifactUrl, boolean withPack = true) {
         ZipFile zip = null
         try {
             zip = new ZipFile(file)
-            def pack = readForgePack(zip, file, artifactUrl)
-            return [grailsVersion: readGrailsVersion(zip), pack: pack]
+            def pack = withPack ? readForgePack(zip, file, artifactUrl) : null
+            String grailsVersion = null
+            try {
+                grailsVersion = readGrailsVersion(zip)
+            }
+            catch(Exception ex) {
+                // One jar with a plugin descriptor that cannot be read must never fail the index
+                System.err.println("WARNING: Ignoring the plugin descriptor of $artifactUrl: ${ex.message ?: ex.class.simpleName}")
+            }
+            return [grailsVersion: grailsVersion, pack: pack]
         }
         catch(ZipException ex) {
             System.err.println("Invalid Zip file at $artifactUrl : ${ex.message}")
@@ -575,59 +664,74 @@ class Utils {
             if (zip != null) {
                 zip.close()
             }
-            file.delete()
         }
     }
 
+    /**
+     * Extracts the grailsVersion compatibility string from a Grails plugin artifact.
+     *
+     * Looks for META-INF/grails-plugin.xml (plugin.xml for Grails 2) and reads either:
+     *   - <plugin grailsVersion='...'>
+     *   - or <grailsVersion>...</grailsVersion>
+     *
+     * @param zip the plugin artifact
+     * @return the grailsVersion string (e.g. "6.0.0 > *"), or null if not found
+     */
     @CompileDynamic
     private static String readGrailsVersion(ZipFile zip) {
-            def candidates = [
-                    'META-INF/grails-plugin.xml',
-                    'plugin.xml' // Grails 2
-            ]
-            def entry = candidates.findResult {
-                zip.getEntry(it)
-            }
+        def candidates = [
+                'META-INF/grails-plugin.xml',
+                'plugin.xml' // Grails 2
+        ]
+        def entry = candidates.findResult {
+            zip.getEntry(it)
+        }
 
-            if (!entry) {
-                return null
-            }
-
-            def xml = null
-            zip.getInputStream(entry).withCloseable { is ->
-                xml = new XmlSlurper().parse(is)
-            }
-
-            if (!xml) {
-                return null
-            }
-
-            // 1) Try attribute on <plugin ... grailsVersion='...'>
-            String attrVersion = xml.@grailsVersion?.toString()
-            if (attrVersion) {
-                return attrVersion
-            }
-
-            // 2) Fallback: <grailsVersion>...</grailsVersion>
-            String elemVersion = xml.grailsVersion?.text()
-            if (elemVersion) {
-                return elemVersion
-            }
-
+        if (!entry) {
             return null
+        }
+
+        def xml = null
+        zip.getInputStream(entry).withCloseable { is ->
+            xml = new XmlSlurper().parse(is)
+        }
+
+        if (!xml) {
+            return null
+        }
+
+        // 1) Try attribute on <plugin ... grailsVersion='...'>
+        String attrVersion = xml.@grailsVersion?.toString()
+        if (attrVersion) {
+            return attrVersion
+        }
+
+        // 2) Fallback: <grailsVersion>...</grailsVersion>
+        String elemVersion = xml.grailsVersion?.text()
+        if (elemVersion) {
+            return elemVersion
+        }
+
+        return null
     }
 
     /**
-     * Adds the `pack` member to versions that are already in the YAML file and have none.
+     * Makes the `pack` member of the versions that are already in the YAML file what their jars have.
      *
      * A version already present is never updated by the normal run, so a plugin that gained a Forge
-     * feature pack before this indexer recorded packs would never get one. This downloads the main jar
-     * of each such version once (honouring the version's own `coords` and `maven-repo`) and changes
-     * nothing but `pack`. It is only done when the script is run with --rescan-packs.
+     * feature pack before this indexer recorded packs would never get one, and a `pack` that was
+     * written or edited by hand would stay. This downloads the main jar of each such version once
+     * (honouring the version's own `coords` and `maven-repo`) and changes nothing but `pack`: it is
+     * added, and one that is not what the jar has is replaced or removed, with a warning. A version
+     * whose jar cannot be read is left as it is. It is only done when the script is run with
+     * --rescan-packs.
+     *
+     * @param addedVersions the versions this run added, which were read from their jars just now
      */
-    static void rescanForgePacks(Map<String, Object> pluginInfo) {
+    @CompileDynamic
+    static void rescanForgePacks(Map<String, Object> pluginInfo, Collection<String> addedVersions = []) {
         (pluginInfo.get('versions') ?: [] as List<Map>).each { Map v ->
-            if (v.containsKey('pack') || v.artifactAvailable == false) {
+            if (v.artifactAvailable == false || v.version in addedVersions) {
                 return
             }
             def mavenRepo = (v['maven-repo'] ?: pluginInfo['maven-repo']) as String
@@ -637,9 +741,19 @@ class Utils {
             }
             try {
                 def version = Version.build(v.version as String)
-                def pack = readPluginArtifact(createArtifactUrl(mavenRepo, coords, version)).pack
+                def artifactInfo = readPluginArtifact(createArtifactUrl(mavenRepo, coords, version))
+                if (!artifactInfo.containsKey('pack')) {
+                    return
+                }
+                def pack = forgePackToRecord(artifactInfo.pack as Map<String, Object>, pluginInfo.coords as String, v.version)
+                if (v.containsKey('pack') && v.pack != pack) {
+                    System.err.println("WARNING: The pack of $coords:${v.version} was not what the indexer records of its jar and is ${pack ? 'replaced' : 'removed'}")
+                }
                 if (pack) {
                     v.pack = pack
+                }
+                else {
+                    v.remove('pack')
                 }
             }
             catch(Exception ex) {
@@ -725,6 +839,7 @@ class Utils {
             return null
         }
 
+        def addedVersions = [] as List<String>
         def mavenRepo = pluginInfo['maven-repo'] as String
         if (!mavenRepo) {
             // No mavenRepo -> can't sync versions, but still include in index
@@ -757,10 +872,11 @@ class Utils {
                         version: version.versionText,
                         date: versionInfo.date,
                         grailsVersion: versionInfo.grailsVersion,
-                        pack: versionInfo.pack
+                        pack: forgePackToRecord(versionInfo.pack as Map<String, Object>, coords, version)
                 ].findAll { k, v -> v != null }
 
                 existingVersions << entry
+                addedVersions << version.versionText
             }
 
             pluginInfo.versions = existingVersions.sort { a, b ->
@@ -771,7 +887,7 @@ class Utils {
         }
 
         if (rescanPacks) {
-            rescanForgePacks(pluginInfo)
+            rescanForgePacks(pluginInfo, addedVersions)
         }
 
         // Restore the date types (YAML parser converts to String)
@@ -793,6 +909,14 @@ def fileArgs = (args ?: []).findAll { it != '--rescan-packs' }
 def fileArg = fileArgs ? new File(fileArgs[0]) : 'grails-plugins' as File
 
 if (fileArg.file) {
+    // The names the other plugins hold are those of the grails-plugins directory the file is in
+    def pluginsDirectory = fileArg.absoluteFile.parentFile
+    while (pluginsDirectory && pluginsDirectory.name != 'grails-plugins') {
+        pluginsDirectory = pluginsDirectory.parentFile
+    }
+    if (pluginsDirectory) {
+        Utils.registerForgePackNames(pluginsDirectory)
+    }
     Utils.processPluginFile(fileArg, rescanPacks)
     println("Processed single file: $fileArg.path")
 }
@@ -801,6 +925,7 @@ else {
         System.err.println("ERROR: Directory '$fileArg.path' not found in ${('.' as File).absolutePath}")
         System.exit(1)
     }
+    Utils.registerForgePackNames(fileArg)
     List<Map> indexEntries = []
     fileArg.eachFileRecurse(FileType.FILES) { f ->
         def pluginInfo = Utils.processPluginFile(f, rescanPacks)
