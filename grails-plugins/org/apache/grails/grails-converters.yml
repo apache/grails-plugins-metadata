@@ -11,6 +11,12 @@ labels:
 licenses:
   - Apache-2.0
 versions:
+  - version: 9.0.0-M1
+    date: 2026-12-09T21:29:58Z
+    grailsVersion: 9.0.0-M1 > *
+  - version: 8.0.1
+    date: 2026-12-09T21:40:37Z
+    grailsVersion: 8.0.1 > *
   - version: 8.0.0
     date: 2026-10-04T18:46:44Z
     grailsVersion: 8.0.0 > *
@@ -38,6 +44,9 @@ versions:
   - version: 8.0.0-M1
     date: 2026-05-03T22:47:06Z
     grailsVersion: 8.0.0-M1 > *
+  - version: 7.2.5
+    date: 2026-12-09T21:20:27Z
+    grailsVersion: 7.2.5 > *
   - version: 7.2.4
     date: 2026-09-22T05:45:37Z
     grailsVersion: 7.2.4 > *
@@ -53,6 +62,9 @@ versions:
   - version: 7.2.0
     date: 2026-06-29T14:38:05Z
     grailsVersion: 7.2.0 > *
+  - version: 7.1.8
+    date: 2026-12-09T21:13:58Z
+    grailsVersion: 7.1.8 > *
   - version: 7.1.7
     date: 2026-09-21T20:45:10Z
     grailsVersion: 7.1.7 > *
@@ -80,6 +92,9 @@ versions:
   - version: 7.1.0-RC1
     date: 2026-03-31T21:33:04Z
     grailsVersion: 7.1.0-RC1 > *
+  - version: 7.0.18
+    date: 2026-12-09T21:19:27Z
+    grailsVersion: 7.0.18 > *
   - version: 7.0.17
     date: 2026-09-21T18:35:27Z
     grailsVersion: 7.0.17 > *
