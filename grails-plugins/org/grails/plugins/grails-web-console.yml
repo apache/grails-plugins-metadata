@@ -11,6 +11,12 @@ labels:
 licenses:
   - Apache-2.0
 versions:
+  - version: 9.0.0-M1
+    date: 2026-12-14T16:35:27Z
+    grailsVersion: 9.0.0-M1 > *
+  - version: 8.0.1
+    date: 2026-12-14T16:20:00Z
+    grailsVersion: 8.0.0 > *
   - version: 8.0.0
     date: 2026-11-19T01:09:16Z
     grailsVersion: 8.0.0 > *
