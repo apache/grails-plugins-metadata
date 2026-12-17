@@ -13,6 +13,9 @@ versions:
   - version: 9.0.0-M1
     date: 2026-12-09T21:29:41Z
     grailsVersion: 8.0.0-SNAPSHOT > *
+  - version: 8.1.0
+    date: 2026-12-13T17:45:33Z
+    grailsVersion: 8.0.0-SNAPSHOT > *
   - version: 8.0.1
     date: 2026-12-09T21:40:07Z
     grailsVersion: 8.0.0-SNAPSHOT > *
