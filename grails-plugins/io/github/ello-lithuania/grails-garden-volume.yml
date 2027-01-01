@@ -1,0 +1,12 @@
+name: Garden Volume
+desc: 'Litres and bags of soil for raised beds, round beds and pots, as a service and GSP tags'
+coords: io.github.ello-lithuania:grails-garden-volume
+owner: ello-lithuania
+vcs: https://github.com/ello-lithuania/grails-plugins
+docs: https://sodybai.lt/grails-garden-volume/
+maven-repo: https://repo1.maven.org/maven2
+labels:
+  - gsp
+  - util
+licenses:
+  - MIT

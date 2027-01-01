@@ -1,0 +1,13 @@
+name: Lithuanian Name Days
+desc: 'Shows whose name day it is in Lithuania today or on any date'
+coords: io.github.ello-lithuania:grails-lt-namedays
+owner: ello-lithuania
+vcs: https://github.com/ello-lithuania/grails-plugins
+docs: https://dovanasuvardu.lt/grails-lt-namedays/
+maven-repo: https://repo1.maven.org/maven2
+labels:
+  - gsp
+  - date
+licenses:
+  - MIT
+  - CC-BY-SA-4.0

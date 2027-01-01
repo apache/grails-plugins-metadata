@@ -1,0 +1,12 @@
+name: Camp Battery
+desc: 'Works out how many days a camping battery runs a fridge, lights and chargers'
+coords: io.github.ello-lithuania:grails-camp-battery
+owner: ello-lithuania
+vcs: https://github.com/ello-lithuania/grails-plugins
+docs: https://aktyviam.lt/grails-camp-battery/
+maven-repo: https://repo1.maven.org/maven2
+labels:
+  - gsp
+  - util
+licenses:
+  - MIT

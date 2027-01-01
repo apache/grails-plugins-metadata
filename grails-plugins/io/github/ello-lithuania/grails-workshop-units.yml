@@ -1,0 +1,12 @@
+name: Workshop Units
+desc: 'Converts inches, millimetres, torque and pressure, and finds the nearest inch fraction'
+coords: io.github.ello-lithuania:grails-workshop-units
+owner: ello-lithuania
+vcs: https://github.com/ello-lithuania/grails-plugins
+docs: https://dirbtuvems.lt/grails-workshop-units/
+maven-repo: https://repo1.maven.org/maven2
+labels:
+  - gsp
+  - util
+licenses:
+  - MIT

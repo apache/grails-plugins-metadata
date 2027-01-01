@@ -1,0 +1,11 @@
+name: security.txt
+desc: 'Serves /.well-known/security.txt (RFC 9116) from application.yml and warns when it is wrong or about to expire'
+coords: io.github.ello-lithuania:grails-security-txt
+owner: ello-lithuania
+vcs: https://github.com/ello-lithuania/grails-plugins
+docs: https://kokybiskasvetaine.lt/grails-security-txt/
+maven-repo: https://repo1.maven.org/maven2
+labels:
+  - security
+licenses:
+  - MIT

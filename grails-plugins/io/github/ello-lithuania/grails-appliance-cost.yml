@@ -1,0 +1,12 @@
+name: Appliance Cost
+desc: 'What an appliance costs to run per day, week, month and year, from watts and the price of electricity'
+coords: io.github.ello-lithuania:grails-appliance-cost
+owner: ello-lithuania
+vcs: https://github.com/ello-lithuania/grails-plugins
+docs: https://buiciai.lt/grails-appliance-cost/
+maven-repo: https://repo1.maven.org/maven2
+labels:
+  - gsp
+  - util
+licenses:
+  - MIT
